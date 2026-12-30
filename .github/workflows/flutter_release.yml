@@ -55,7 +55,7 @@ jobs:
         with:
           name: "Release #${{ github.run_number }}"
           tag_name: release-${{ github.run_number }}
-          files: build/app/outputs/flutter-apk/app-release-${{ github.run_number }}.zip
+          files: build/app/outputs/flutter-apk/app-debug-${{ github.run_number }}.zip
           generate_release_notes: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
