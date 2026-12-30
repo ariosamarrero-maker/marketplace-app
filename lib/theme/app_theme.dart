@@ -46,7 +46,7 @@ ThemeData buildTheme() {
       onError: Colors.white,
     ),
     scaffoldBackgroundColor: AppColors.base,
-    cardTheme: CardTheme(
+    cardTheme: CardThemeData(
       color: AppColors.surface,
       elevation: 2,
       shape: RoundedRectangleBorder(
