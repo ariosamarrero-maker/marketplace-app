@@ -1,0 +1,58 @@
+name: Flutter Release APK
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+
+      - name: Get dependencies
+        run: flutter pub get
+
+      - name: Restaurar keystore fijo (misma firma en cada build)
+        run: |
+          KS_DIR="${ANDROID_USER_HOME:-$HOME/.android}"
+          mkdir -p "$KS_DIR"
+          echo "MIIKVgIBAzCCCgAGCSqGSIb3DQEHAaCCCfEEggntMIIJ6TCCBbAGCSqGSIb3DQEHAaCCBaEEggWdMIIFmTCCBZUGCyqGSIb3DQEMCgECoIIFMDCCBSwwZgYJKoZIhvcNAQUNMFkwOAYJKoZIhvcNAQUMMCsEFEhci2cEMAJpQvDEMo5e3yYXrlCSAgInEAIBIDAMBggqhkiG9w0CCQUAMB0GCWCGSAFlAwQBKgQQFvZnOqtzpuOXZPbvkZHTUASCBMDpnMgyq4aIMtyUuuQ5//funcl82FS+4GLHJgKZcjtPM2jNXf3raqBb4virou0M1nHOBpg+9IyYkqRSz71zzki7S8nZdD9LdN/7bt3jKav49mL7A0+8plCcx7DTY2GUIJpX2m/8fcGM5DK4vlhvsycPZUcOyjYX/QmNt4m0ozX/WWzOxFguxUWzRB6hk1TeItJg1lII8GQCOLN0oQsbu2wlbHMa1cMMpObEP0+pLF3AZHMYXsAdIrX/rftp8hLSQE39XDKyE61xzR3EC7MhnRRqIlNX53d1G+TO7kftiAdXHC6LC/zhAFiKmh8vq74OkUC8u5vC9pN6Cknd43wZpyEEAVOVHnm7Hpcop4mycizSEXu4Rc39eVscIsEy5AJzsipgKcUYeEbfplGImbwCFZJl1/9QWYNvQbCkun0OPyvqFP3wdj9ag8G6k5ALynEsZ5lX2BmcNuiTmuWerlohhGkeNFzBWIho9nNWuZtoYFD6HEeYMVRFCPO3upTdiK95vdog6+kpgsjwcy85ELF1anAxaaVceCqPUk810q3bzlgrJ0SHchtpFQtP5U+OZKGYgxqOkSokOUDJ8jFogWhzbW4C3GDedEqzn6qBrClPD27pD7O7AmbikNGuhcMFH8X08OQ7oBkz0IlUhgsWl0x37N68E4IMgr2PNnyo2Py6jLGmnsbU4hxXptnFioRTIVTDbM96lARpbrvaSIo9+1CN0BsDb/YfdGte4CfLzGeAdw6NgmWK7NaRgmkTCDCnm1sK2QicVgusxcfWsxay2qeIUGMQ20DIFMZet117prcrjG2zfr2c9lZWQDeYlwEc+jcQsdypbsVS3KhIPoiC+ehWb4gtYXY6Lxpij+uDEXxcLnvSaa5X4eMSPK6wwRD+biareSU9No+tuDTOqUTnDGUGWKw7dRW5asgU7gY1aWar1Pq+AMm7pBCMU4iz/PVjayZ8yeKyW3kry9caFvNyUWQvm/99U61ntrUTTofLfuLVYmi8naGm+jrrXsYQZv7Sm+pj5TuaVZeqywM5fiqx2i1cD39RWKJ/YqGvepXzde6In/BaXwpIojraNXHhsupmE+AgrBhNvUjgxxYNgpCrZKBf/mz/Q0olEyj4cvJsdnT50KtX22UPvqEFptq+xIjXIfYJ6bamfDt870S/+uGtf/s75hG6kH3mEXQsziA9CvHNEfMN3eHENa7HYq1BZcbsC3okZGX1nyUtmC/3GwCpd+x8L2yvMp9ASamkX5OuyQyT30U00sEu0pIIk9nobx2jX5yl8/B08DIk3RjZFf6r2FNNrtkBis1dc69mUGXIUr5P35MsbauE4OV++MlK1IuSiHWiqpnp49eoAhWW5lBMRDjDPTs5BVLolJQvNDnn1jQo8CjVTCXtr8JCTae17h2BP7KQBJFY4HJ0j2DQryHxXl2dbkJVZcDsWg1hRkG4L9+ENS52hIQ/alINvacL2/CL/lJb7ktXQZF8A7txj2wqVyxEmc6zWa32nLAF4SAe2Dz/jxqQ965wuRQWmyMFsQIqMCCaT4KA3789KBNIsQ4mR9JBTPliTLl5/XH5c+BNhSfqQEZ8IBfjtetkyh5pGRyX5jO+E5OY8QJRzvik7MgMXYV8Y1iIMVIwLQYJKoZIhvcNAQkUMSAeHgBhAG4AZAByAG8AaQBkAGQAZQBiAHUAZwBrAGUAeTAhBgkqhkiG9w0BCRUxFAQSVGltZSAxNzg5ODUyNzM0NjM4MIIEMQYJKoZIhvcNAQcGoIIEIjCCBB4CAQAwggQXBgkqhkiG9w0BBwEwZgYJKoZIhvcNAQUNMFkwOAYJKoZIhvcNAQUMMCsEFNcPG7lMz7cNAugQyAtqxjIuIHoKAgInEAIBIDAMBggqhkiG9w0CCQUAMB0GCWCGSAFlAwQBKgQQnUyNJ28ogOuIYRlxLE9wDICCA6C42RrcdJI1jaCbYwHfZwFICngDhrlnzKEiwxD13aKe5viL+zBbpghi5mMqhlf/Oe7KIbais0pKCORbonwfdETNaDHuzOMt4gbUVLbZ6fSM8QjWi+2eWGANpG7uAJiz0IOFkfRSByeNJZ/HUfbk4Gi1SikrmQpk5rctFWCl0ha+1hi/3Mf0v6wi0ctrd8+vFHHQb7qRrKWckAeSkSsaLYii5pGpYoNPiugOObs/PF2YRPwrILHk0Zpo1Q7UTMDWiOJh1tiVF4anmpU2Qy8n/+MLrrDgMg5RYWdIdNK5leyb90JDVQwH/SOJ+seomcPDmC2ShjNlXwxxDNXZzrtp8uSqfw7j+p5qaTjRTUkkjIU7ZvpduGQMFKNiNtn+1/vZfiPplSvSqgPmzLxO9vSR9skRnNBFB8Vyk5HPSU1FOicRx6Whvaziai2X8+4jgCVhq0mWULupysMSdRtYV7GocUyfO3Zw1aVhIq2Xc4UxILHbh0gL74oc1v2bXWFRnCnofZ5Y7WsfWgjwQcMTDc17rvPP4HbxUZUpYj0bI4TrRAGIpifLmTSrbREkVn8EQbuZpabpsxwU9Z5FCNo3S0V/YL7ywkvLCvJ/YqcifG7sgSRQ6oeoHp10HCVJCZKG3R5JUyCLVtfdhUwRHuSdmVlqi73Vx0z5RWjpLnuvbRFba6HckHAXygKpI6jq2tU8Snyqh4g9Ihb+lR8XY4H7kEJMnWSSh3y7Dv/+IulmhIpymsGs6la7MNPiYvE9aEr64Ey5aTNUb4ANhgTil94pYViO7g1uJhHBqiTgd4cKSOxkIIVakWxngEwdTGZlS9rF+zY0uSaLg10dXawWgnb/YWPTaI21gjzbkm9FlxA78MvZABkB6h//Bxdr+WRKdNZO+HiOhSazcxYHFGTNiNe6x7a0iNAxBduF+PzpnAixlLIeANl+XXRlgRalCDRK8/c8vQpImsYiuvhJNVQI5j4Rl0YlDKjReWDKXb6wZJwy3ky2+sCvU5WbUXV6h1ZfwHV9St7/OmQiHve05tlvVfj9mUQUoUHXLnPfd8kdmBJj56ETx88+LsKBtrPIkerXdkgzlDaNdk8Oot5pzy3TTrbSrkuWnAwynrn/v6jv8sqVkR0frV8rP4CzP0H2CulYjS9Or4IX8T/Yd17HJ37ckJ2Bq11EfAvWzg18/7xjzU+aiq1DtqtPFQrfbHeK7aylGaBb30tKG7Wx58qWYhlZovVR16EdN2iIME0wMTANBglghkgBZQMEAgEFAAQgr7aUYAbBxQXKQZ++4V7YD4FSZZV9RjIhjhsF4j+VYqgEFEYG4vd9Lba4zPhCiwxvO+p/Lnh3AgInEA==" | base64 -d > "$KS_DIR/debug.keystore"
+
+      - name: Build release APK (Android only)
+        run: flutter build apk --release --target-platform android-arm64 --split-per-abi --build-number=${{ github.run_number }} --build-name=1.0.${{ github.run_number }}
+
+      - name: Comprimir APK
+        run: |
+          cd build/app/outputs/flutter-apk
+          cp app-arm64-v8a-release.apk app-1.0.${{ github.run_number }}.apk
+          zip app-release-${{ github.run_number }}.zip app-1.0.${{ github.run_number }}.apk
+
+      - name: Upload APK to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: "Release #${{ github.run_number }}"
+          tag_name: release-${{ github.run_number }}
+          files: build/app/outputs/flutter-apk/app-release-${{ github.run_number }}.zip
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
