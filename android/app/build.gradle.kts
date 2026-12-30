@@ -26,13 +26,17 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        create("debug") {
+            storeFile = file("$rootDir/../debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     buildTypes {
         release {
-            // Sin keystore propio todavía: firma con la key de debug
-            // para que `assembleRelease` siga siendo un build
-            // ejecutable desde el primer momento. Reemplazar esto por
-            // un `signingConfig` real es cosa de cuando el proyecto
-            // tenga su propio keystore de release.
             signingConfig = signingConfigs.getByName("debug")
         }
     }
