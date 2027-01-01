@@ -11,8 +11,8 @@ class SupabaseService {
   /// (Settings → API).
   static Future<void> init() async {
     await Supabase.initialize(
-      url: 'https://TU_PROYECTO.supabase.co',
-      anonKey: 'TU_ANON_KEY',
+      url: 'https://bmzwfrqdmwmbfmddcpiu.supabase.co',
+      anonKey: 'sb_publishable_pFy2JxZdrAiqGePryO9jlg_TzmG9Bal',
     );
   }
 
