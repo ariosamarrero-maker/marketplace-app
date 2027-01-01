@@ -39,8 +39,7 @@ class SupabaseService {
     var query = client
         .from('products')
         .select('*, categories(name)')
-        .eq('status', 'available')
-        .order('created_at', ascending: false);
+        .eq('status', 'available');
 
     if (categoryId != null && categoryId.isNotEmpty) {
       query = query.eq('category_id', categoryId);
@@ -55,7 +54,7 @@ class SupabaseService {
       query = query.eq('condition', condition);
     }
 
-    final response = await query;
+    final response = await query.order('created_at', ascending: false);
     return List<Map<String, dynamic>>.from(response);
   }
 
@@ -293,7 +292,7 @@ class SupabaseService {
   // =========================================================================
   // Realtime: suscribirse a mensajes de una conversación
   // =========================================================================
-  static RealtimeSubscription subscribeToMessages(
+  static RealtimeChannel subscribeToMessages(
     String conversationId,
     void Function(Map<String, dynamic> payload) onMessage,
   ) {
@@ -303,8 +302,12 @@ class SupabaseService {
           event: PostgresChangeEvent.insert,
           schema: 'public',
           table: 'messages',
-          filter: 'conversation_id=eq.$conversationId',
-          callback: (payload) => onMessage(payload),
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'conversation_id',
+            value: conversationId,
+          ),
+          callback: (payload) => onMessage(payload.newRecord),
         )
         .subscribe();
   }

@@ -24,7 +24,7 @@ class _ChatScreenState extends State<ChatScreen> {
   List<Map<String, dynamic>> _messages = [];
   bool _isLoading = true;
   String? _conversationId;
-  RealtimeSubscription? _subscription;
+  RealtimeChannel? _subscription;
 
   @override
   void initState() {
