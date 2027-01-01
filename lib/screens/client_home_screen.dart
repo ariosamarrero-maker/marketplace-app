@@ -5,6 +5,9 @@ import 'favorites_screen.dart';
 import 'alerts_screen.dart';
 import 'chat_screen.dart';
 import 'profile_screen.dart';
+import 'product_detail_screen.dart';
+import '../models/product.dart';
+import '../services/supabase_service.dart';
 
 class ClientHomeScreen extends StatefulWidget {
   const ClientHomeScreen({super.key});
@@ -61,8 +64,36 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
   }
 }
 
-class _ClientDashboard extends StatelessWidget {
+class _ClientDashboard extends StatefulWidget {
   const _ClientDashboard();
+
+  @override
+  State<_ClientDashboard> createState() => _ClientDashboardState();
+}
+
+class _ClientDashboardState extends State<_ClientDashboard> {
+  List<Map<String, dynamic>> _recentProducts = [];
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadProducts();
+  }
+
+  Future<void> _loadProducts() async {
+    try {
+      final rows = await SupabaseService.getProducts();
+      if (mounted) {
+        setState(() {
+          _recentProducts = rows.take(10).toList();
+          _isLoading = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -89,7 +120,6 @@ class _ClientDashboard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Categorías
             const Text(
               'Categorías',
               style: TextStyle(
@@ -115,7 +145,6 @@ class _ClientDashboard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 24),
-            // Productos recientes
             const Text(
               'Productos recientes',
               style: TextStyle(
@@ -126,31 +155,77 @@ class _ClientDashboard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 12),
-            // Lista vacía
-            Center(
-              child: Padding(
-                padding: const EdgeInsets.all(32),
-                child: Column(
-                  children: [
-                    Icon(
-                      Icons.search,
-                      size: 64,
-                      color: AppColors.textSecondary,
-                    ),
-                    const SizedBox(height: 16),
-                    const Text(
-                      'No hay productos disponibles aún',
-                      style: TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 16,
+            if (_isLoading)
+              const Center(child: CircularProgressIndicator())
+            else if (_recentProducts.isEmpty)
+              Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(32),
+                  child: Column(
+                    children: [
+                      Icon(
+                        Icons.search,
+                        size: 64,
                         color: AppColors.textSecondary,
                       ),
-                      textAlign: TextAlign.center,
-                    ),
-                  ],
+                      const SizedBox(height: 16),
+                      const Text(
+                        'No hay productos disponibles aún',
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 16,
+                          color: AppColors.textSecondary,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
+                  ),
                 ),
+              )
+            else
+              Column(
+                children: [
+                  for (final row in _recentProducts)
+                    Card(
+                      child: ListTile(
+                        leading: Container(
+                          width: 56,
+                          height: 56,
+                          decoration: BoxDecoration(
+                            color: AppColors.border,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: const Icon(Icons.image, color: AppColors.textSecondary),
+                        ),
+                        title: Text(
+                          row['title'] as String? ?? '',
+                          style: const TextStyle(
+                            fontFamily: 'Poppins',
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                        subtitle: Text(
+                          '\$${(row['price'] as num?)?.toDouble() ?? 0}',
+                          style: const TextStyle(
+                            fontFamily: 'Inter',
+                            color: AppColors.accent,
+                          ),
+                        ),
+                        trailing: const Icon(Icons.chevron_right, color: AppColors.textSecondary),
+                        onTap: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => ProductDetailScreen(
+                                product: Product.fromMap(row),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                ],
               ),
-            ),
           ],
         ),
       ),
@@ -184,7 +259,7 @@ class _CategoryChip extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: 'Inter',
               fontSize: 12,
               color: AppColors.textSecondary,

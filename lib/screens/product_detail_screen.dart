@@ -1,15 +1,69 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import '../models/product.dart';
+import '../services/supabase_service.dart';
 import 'chat_screen.dart';
 
-class ProductDetailScreen extends StatelessWidget {
+class ProductDetailScreen extends StatefulWidget {
   final Product product;
 
   const ProductDetailScreen({super.key, required this.product});
 
   @override
+  State<ProductDetailScreen> createState() => _ProductDetailScreenState();
+}
+
+class _ProductDetailScreenState extends State<ProductDetailScreen> {
+  bool _isFavorite = false;
+  bool _isLoadingFavorite = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkFavorite();
+  }
+
+  Future<void> _checkFavorite() async {
+    final userId = SupabaseService.currentUserId;
+    if (userId == null) return;
+    try {
+      final isFav = await SupabaseService.isFavorite(userId, widget.product.id);
+      if (mounted) setState(() => _isFavorite = isFav);
+    } catch (_) {
+      // Si falla la consulta, se deja el estado por defecto (no favorito).
+    }
+  }
+
+  Future<void> _toggleFavorite() async {
+    final userId = SupabaseService.currentUserId;
+    if (userId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Debes iniciar sesión')),
+      );
+      return;
+    }
+    setState(() => _isLoadingFavorite = true);
+    try {
+      if (_isFavorite) {
+        await SupabaseService.removeFavorite(userId, widget.product.id);
+      } else {
+        await SupabaseService.addFavorite(userId, widget.product.id);
+      }
+      if (mounted) setState(() => _isFavorite = !_isFavorite);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isLoadingFavorite = false);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final product = widget.product;
     return Scaffold(
       backgroundColor: AppColors.base,
       appBar: AppBar(
@@ -23,7 +77,6 @@ class ProductDetailScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Imagen principal
             Container(
               width: double.infinity,
               height: 240,
@@ -38,7 +91,6 @@ class ProductDetailScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 24),
-            // Título y precio
             Text(
               product.title,
               style: const TextStyle(
@@ -59,7 +111,6 @@ class ProductDetailScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
-            // Descripción
             const Text(
               'Descripción',
               style: TextStyle(
@@ -79,7 +130,6 @@ class ProductDetailScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
-            // Detalles
             Row(
               children: [
                 const Icon(Icons.inventory, color: AppColors.textSecondary),
@@ -110,16 +160,22 @@ class ProductDetailScreen extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 32),
-            // Botones de acción
             Row(
               children: [
                 Expanded(
                   child: OutlinedButton.icon(
-                    onPressed: () {
-                      // TODO: guardar en favoritos
-                    },
-                    icon: const Icon(Icons.favorite_border),
-                    label: const Text('Guardar'),
+                    onPressed: _isLoadingFavorite ? null : _toggleFavorite,
+                    icon: _isLoadingFavorite
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : Icon(
+                            _isFavorite ? Icons.favorite : Icons.favorite_border,
+                            color: _isFavorite ? Colors.red : null,
+                          ),
+                    label: Text(_isFavorite ? 'Guardado' : 'Guardar'),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -128,7 +184,10 @@ class ProductDetailScreen extends StatelessWidget {
                     onPressed: () {
                       Navigator.of(context).push(
                         MaterialPageRoute(
-                          builder: (_) => const ChatScreen(),
+                          builder: (_) => ChatScreen(
+                            sellerId: product.businessId,
+                            productId: product.id,
+                          ),
                         ),
                       );
                     },

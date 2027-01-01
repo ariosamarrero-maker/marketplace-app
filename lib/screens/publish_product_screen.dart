@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../theme/app_theme.dart';
 import '../models/product.dart';
 import '../models/category.dart';
+import '../services/supabase_service.dart';
 
 class PublishProductScreen extends StatefulWidget {
   const PublishProductScreen({super.key});
@@ -19,6 +21,7 @@ class _PublishProductScreenState extends State<PublishProductScreen> {
   String? _selectedCategoryId;
   ProductCondition _condition = ProductCondition.nuevo;
   final List<String> _photos = [];
+  bool _isPublishing = false;
 
   @override
   void dispose() {
@@ -29,9 +32,64 @@ class _PublishProductScreenState extends State<PublishProductScreen> {
     super.dispose();
   }
 
-  void _publish() {
-    // TODO: guardar producto en backend
-    Navigator.of(context).pop();
+  Future<void> _publish() async {
+    final title = _titleController.text.trim();
+    final description = _descriptionController.text.trim();
+    final price = double.tryParse(_priceController.text.trim());
+    final stock = int.tryParse(_stockController.text.trim()) ?? 0;
+
+    if (title.isEmpty || price == null || _selectedCategoryId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Completa título, precio y categoría')),
+      );
+      return;
+    }
+
+    final userId = SupabaseService.currentUserId;
+    if (userId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Debes iniciar sesión')),
+      );
+      return;
+    }
+
+    setState(() => _isPublishing = true);
+
+    try {
+      var business = await SupabaseService.getBusinessByOwner(userId);
+      if (business == null) {
+        business = await SupabaseService.createBusiness(
+          ownerId: userId,
+          name: 'Mi negocio',
+        );
+      }
+
+      await SupabaseService.createProduct(
+        ownerId: userId,
+        businessId: business!['id'] as String,
+        categoryId: _selectedCategoryId!,
+        title: title,
+        description: description,
+        price: price,
+        condition: _condition == ProductCondition.nuevo ? 'nuevo' : 'usado',
+        stock: stock,
+      );
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Producto publicado')),
+        );
+        Navigator.of(context).pop();
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isPublishing = false);
+    }
   }
 
   @override
@@ -49,7 +107,6 @@ class _PublishProductScreenState extends State<PublishProductScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Fotos
             const Text(
               'Fotos del producto',
               style: TextStyle(
@@ -99,7 +156,6 @@ class _PublishProductScreenState extends State<PublishProductScreen> {
               ),
             ),
             const SizedBox(height: 24),
-            // Título
             TextField(
               controller: _titleController,
               decoration: const InputDecoration(
@@ -108,7 +164,6 @@ class _PublishProductScreenState extends State<PublishProductScreen> {
               ),
             ),
             const SizedBox(height: 16),
-            // Descripción
             TextField(
               controller: _descriptionController,
               maxLines: 4,
@@ -119,7 +174,6 @@ class _PublishProductScreenState extends State<PublishProductScreen> {
               ),
             ),
             const SizedBox(height: 16),
-            // Precio y stock
             Row(
               children: [
                 Expanded(
@@ -146,7 +200,6 @@ class _PublishProductScreenState extends State<PublishProductScreen> {
               ],
             ),
             const SizedBox(height: 16),
-            // Categoría
             DropdownButtonFormField<String>(
               value: _selectedCategoryId,
               decoration: const InputDecoration(
@@ -164,7 +217,6 @@ class _PublishProductScreenState extends State<PublishProductScreen> {
               },
             ),
             const SizedBox(height: 16),
-            // Condición
             const Text(
               'Condición',
               style: TextStyle(
@@ -214,8 +266,17 @@ class _PublishProductScreenState extends State<PublishProductScreen> {
             SizedBox(
               height: 56,
               child: ElevatedButton(
-                onPressed: _publish,
-                child: const Text('Publicar producto'),
+                onPressed: _isPublishing ? null : _publish,
+                child: _isPublishing
+                    ? const SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Text('Publicar producto'),
               ),
             ),
             const SizedBox(height: 16),

@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../theme/app_theme.dart';
 import '../screens/owner_home_screen.dart';
 import '../screens/client_home_screen.dart';
+import '../services/supabase_service.dart';
+import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   final String role; // 'owner' o 'client'
@@ -16,17 +19,33 @@ class _LoginScreenState extends State<LoginScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
+  bool _loading = false;
 
-  void _login(BuildContext context) {
-    // TODO: conectar con backend de autenticación
-    if (widget.role == 'owner') {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const OwnerHomeScreen()),
+  Future<void> _login(BuildContext context) async {
+    if (_loading) return;
+    setState(() => _loading = true);
+    try {
+      await SupabaseService.client.auth.signInWithPassword(
+        email: _emailController.text.trim(),
+        password: _passwordController.text,
       );
-    } else {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const ClientHomeScreen()),
+      if (!mounted) return;
+      if (widget.role == 'owner') {
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (_) => const OwnerHomeScreen()),
+        );
+      } else {
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (_) => const ClientHomeScreen()),
+        );
+      }
+    } on AuthException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message.isNotEmpty ? e.message : 'Credenciales incorrectas')),
       );
+    } finally {
+      if (mounted) setState(() => _loading = false);
     }
   }
 
@@ -106,8 +125,14 @@ class _LoginScreenState extends State<LoginScreen> {
               SizedBox(
                 height: 56,
                 child: ElevatedButton(
-                  onPressed: () => _login(context),
-                  child: const Text('Entrar'),
+                  onPressed: _loading ? null : () => _login(context),
+                  child: _loading
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Text('Entrar'),
                 ),
               ),
               const SizedBox(height: 24),
@@ -120,7 +145,12 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   TextButton(
                     onPressed: () {
-                      // TODO: navegar a pantalla de registro
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) =>
+                              RegisterScreen(role: widget.role),
+                        ),
+                      );
                     },
                     child: const Text('Regístrate'),
                   ),

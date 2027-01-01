@@ -55,4 +55,35 @@ class Product {
       updatedAt: DateTime.now(),
     );
   }
+
+  factory Product.fromMap(Map<String, dynamic> map) {
+    final statusStr = map['status'] as String? ?? 'available';
+    final status = statusStr == 'sold'
+        ? ProductStatus.vendido
+        : statusStr == 'draft'
+            ? ProductStatus.pausado
+            : ProductStatus.activo;
+    final photos = <String>[];
+    if (map['image_url'] != null) photos.add(map['image_url'] as String);
+    return Product(
+      id: map['id'] as String,
+      businessId: map['business_id'] as String? ?? '',
+      categoryId: map['category_id'] as String? ?? '',
+      title: map['title'] as String? ?? '',
+      description: map['description'] as String? ?? '',
+      price: (map['price'] as num?)?.toDouble() ?? 0,
+      condition: map['condition'] == 'usado'
+          ? ProductCondition.usado
+          : ProductCondition.nuevo,
+      stock: map['stock'] as int? ?? 0,
+      photos: photos,
+      status: status,
+      createdAt: map['created_at'] != null
+          ? DateTime.parse(map['created_at'] as String)
+          : DateTime.now(),
+      updatedAt: map['updated_at'] != null
+          ? DateTime.parse(map['updated_at'] as String)
+          : DateTime.now(),
+    );
+  }
 }
